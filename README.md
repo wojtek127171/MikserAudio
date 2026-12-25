@@ -4,7 +4,7 @@ Mały program dla Windows, który łączy **głos z mikrofonu** z **muzyką z wy
 
 *English summary: a small Windows tool that mixes your microphone with audio from one chosen app and sends the mix to calls through VB-CABLE. Polish user interface only.*
 
-Wersja: **4.7**. Interfejs programu jest po polsku.
+Status: **aktualny** dla wydania **4.7** (2026-12-25, tag `v4.7`). Interfejs programu jest po polsku.
 
 ## 1. Do czego się przydaje
 
@@ -45,7 +45,7 @@ Szczegółowa instrukcja krok po kroku, z rozwiązywaniem problemów, jest w pli
 4. W komunikatorze ustaw jako mikrofon **CABLE Output (VB-Audio Virtual Cable)**.
 5. Po rozmowie kliknij **Stop**.
 
-**Start zawsze przełącza dźwięk Windows na słuchawki**, więc z głośników nic nie słychać, nawet przy „(nic nie wyciszaj)”. Wyciszenie dotyczy dodatkowo programów, które grają wprost na głośniki z pominięciem ustawienia domyślnego.
+**Start przełącza na słuchawki domyślne wyjście Windows.** Programy grające na wyjście domyślne ucichną w głośnikach także przy „(nic nie wyciszaj)”. Program, który ma na stałe wybrane inne wyjście (np. komunikator ustawiony na głośniki), nadal będzie w nich słyszalny. Wtedy wybierz te głośniki w „Wycisz przy Start” albo zmień wyjście w ustawieniach tego programu.
 
 **Tryb VM** zaznacz tylko wtedy, gdy rozmawiasz z maszyny wirtualnej Hyper-V. W połączeniu z maszyną wybierz wtedy zdalne audio.
 

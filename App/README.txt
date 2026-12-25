@@ -46,9 +46,11 @@ a) Otwórz MikserLatwy46.exe. Mikser nie wymaga osobnego instalatora.
 b) Wybierz mikrofon i słuchawki. W polu „Wycisz przy Start” wybierz
    głośniki, które mają milczeć podczas rozmowy (np. żeby nie było echa),
    albo „(nic nie wyciszaj)”. Mikser zapamięta wybór.
-   Start zawsze przełącza dźwięk Windows na słuchawki, więc głośniki
-   i tak milkną. Wyciszenie dotyczy programów, które grają wprost
-   na głośniki z pominięciem ustawienia domyślnego.
+   Start przełącza na słuchawki domyślne wyjście Windows. Programy, które
+   grają na wyjście domyślne, ucichną w głośnikach także przy „(nic nie
+   wyciszaj)”. Program z wybranym na stałe innym wyjściem (np. komunikator
+   ustawiony na głośniki) nadal będzie w nich słyszalny – wtedy wybierz
+   te głośniki w „Wycisz przy Start” albo zmień wyjście w tym programie.
    Kliknij „Test mikrofonu”, powiedz kilka słów, sprawdź pasek
    i kliknij „Zakończ test”.
 c) Otwórz odtwarzacz lub przeglądarkę. Kliknij „Odśwież” i wybierz program

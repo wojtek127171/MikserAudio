@@ -62,10 +62,10 @@ partial class Easy:Form {
   s.ValueChanged+=delegate{num.Text=s.Value+"%";Gains();};
  }
  public Easy(){
-  Text="Mikser stereo  •  4.7  •  VB-CABLE";BackColor=ink;Font=new Font("Segoe UI",10);
+  Text="Mikser stereo  •  4.7.1  •  VB-CABLE";BackColor=ink;Font=new Font("Segoe UI",10);
   ClientSize=new Size(636,796);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   TextAt("Mikser stereo",23,10,250,52,21,Color.White);
-  TextAt("WERSJA 4.7",250,20,130,35,10,mint);
+  TextAt("WERSJA 4.7.1",250,20,130,35,10,mint);
   status=TextAt("Zatrzymany",430,15,186,46,11,soft);
   mic=ListAt("Mikrofon",79,438);
   ears=ListAt("Słuchawki",122,438);
@@ -85,7 +85,7 @@ partial class Easy:Form {
   testMic=Btn("Test mikrofonu",408,564,202,delegate{if(checking)Stop();else TestMic();});
   vm=Add(new CheckBox{Text="Tryb VM   •   Start ustawia CABLE Output jako mikrofon Windows",Checked=false,ForeColor=mint},26,607,590,32);
   vmState=TextAt("",26,640,588,55,10,soft);
-  TextAt("Stop przywraca poprzednie urządzenia. W VM pozostaw „Zdalne audio”.",26,700,590,52,10,soft);
+  TextAt("Stop przywraca poprzednie urządzenia (zamiast VB-CABLE - słuchawki). W VM pozostaw „Zdalne audio”.",26,700,590,52,10,soft);
   cableInfo=TextAt("CABLE Output   •   pomiar po starcie",26,746,590,40,10,mint);
   var outputs=dev.EnumerateAudioEndPoints(DataFlow.Render,DeviceState.Active).ToArray();
   var inputs=dev.EnumerateAudioEndPoints(DataFlow.Capture,DeviceState.Active).ToArray();
@@ -115,7 +115,8 @@ partial class Easy:Form {
    try{RestorePending();}catch{}
    // Komunikat o głośności dopisywany do informacji o pominiętych urządzeniach, nie zamiast niej.
    string music=!musicLoaded?"Nie udało się odczytać zapisu głośności programu. Mikser ponowi próbę.":saved.Count>0?"Głośność programu sprzed awarii wróci, gdy program zagra przy otwartym mikserze.":null;
-   if(!routing&&music!=null)hint.Text=(skippedNote!=null?skippedNote+" ":"")+music;
+   // Ostrzeżenie o VB-CABLE dopisywane na końcu, żeby komunikat o muzyce go nie usunął.
+   if(!routing&&music!=null)hint.Text=WithCable((skippedNote!=null?skippedNote+" ":"")+music);
   };
  }
  void Programs(){
@@ -185,6 +186,56 @@ partial class Easy:Form {
   vm.Checked=s.TryGetValue("vm",out v)&&v=="1";
  }
  static bool IsCable(MMDevice d){return d.FriendlyName.Contains("VB-Audio Virtual Cable");}
+ // VB-CABLE jako domyślne wyjście Windows (zwykle zostaje tak po instalacji sterownika):
+ // w głośnikach jest cisza, a Stop przywróciłby kabel. ID nieistniejące albo puste: false.
+ bool CableId(string id){
+  if(string.IsNullOrEmpty(id))return false;
+  try{using(var d=dev.GetDevice(id))return IsCable(d);}catch{return false;}
+ }
+ // Wiersze 1-3 zapisu stanu (poprzednie wyjście, role 0-2): VB-CABLE zastępowany słuchawkami,
+ // żeby Stop nie przywrócił kabla. Zwraca maskę podmienionych ról (bit i = rola i), 0 = nic.
+ static int ReplaceCable(string[] old,string target,Func<string,bool> isCable){
+  int mask=0;
+  for(int i=0;i<3;i++)if(isCable(old[i])){old[i]=target;mask|=1<<i;}
+  return mask;
+ }
+ // Role 0-1 (konsola, multimedia) to w Windows „domyślne urządzenie” (Ustawienia zmieniają
+ // obie naraz), rola 2 - „urządzenie komunikacyjne”. Ciszę w głośnikach daje kabel w obu
+ // rolach 0-1; kabel tylko w jednej z nich oznacza, że część dźwięku nie trafia do głośników.
+ static string CableWhat(int mask){
+  int main=mask&3;bool comm=(mask&4)!=0;
+  string m=main==3?"domyślne wyjście":main==1?"domyślne wyjście konsoli (dźwięki systemu, gry)":main==2?"domyślne wyjście multimediów (muzyka, filmy)":null;
+  return m==null?"wyjście do rozmów (urządzenie komunikacyjne)":comm?m+" i wyjście do rozmów":m;
+ }
+ // Skutek kabla w rolach 0-1 dla głośników; pusty, gdy kabel jest tylko w roli 2.
+ static string CableEffect(int mask){
+  int main=mask&3;
+  return main==3?"W głośnikach nie słychać dźwięku.":main!=0?"Część dźwięku nie trafia do głośników.":"";
+ }
+ static string CableQuestion(int mask){
+  string effect=CableEffect(mask);
+  return "W Windows "+CableWhat(mask)+" to VB-CABLE (zwykle zostaje tak po instalacji sterownika)."+(effect==""?"":" "+effect)
+   +"\n\nPo Stop "+CableWhat(mask)+" zostanie na wybranych słuchawkach, a nie wróci na VB-CABLE."+(mask==7?"":" Pozostałe role wrócą na poprzednie urządzenia.")+" Kontynuować?";
+ }
+ // Role, w których bieżące domyślne wyjście Windows to VB-CABLE (maska jak w ReplaceCable).
+ int CableRoles(){
+  int mask=0;
+  for(int i=0;i<3;i++){string id;try{id=DefaultOr(DataFlow.Render,i);}catch{id=null;}if(CableId(id))mask|=1<<i;}
+  return mask;
+ }
+ // Ostrzeżenie dopisywane do podpowiedzi; null, gdy żadna rola nie wskazuje VB-CABLE.
+ string CableWarning(){
+  int m=CableRoles();
+  string effect=CableEffect(m);
+  return m==0?null:"Uwaga: "+CableWhat(m)+" Windows to VB-CABLE."+(effect==""?"":" "+effect)+" Zmień to: Win+R, mmsys.cpl.";
+ }
+ // Maska ról, w których zapis stanu (wiersze 1-3) wskazuje wybrane słuchawki (wiersz 6).
+ static int KeptRoles(string[] old){
+  int mask=0;
+  for(int i=0;i<3;i++)if(old[i]==old[5])mask|=1<<i;
+  return mask;
+ }
+ string WithCable(string text){var w=CableWarning();return w==null?text:(text==""?w:text+" "+w);}
  MMDevice[] outputChoices=new MMDevice[0];
  // „Wycisz przy Start”: „(nic nie wyciszaj)” i wyjścia oprócz VB-CABLE i wybranych słuchawek.
  // Gdy poprzedni wybór to teraz słuchawki albo go nie ma: „(nic nie wyciszaj)”.
@@ -252,6 +303,10 @@ partial class Easy:Form {
   // Wiersz 4 (ID wyciszanych głośników) jest pusty przy „(nic nie wyciszaj)”.
   var sp=Speakers();
   string[] old={Default(0),Default(1),Default(2),sp==null?"":sp.ID,sp!=null&&sp.AudioEndpointVolume.Mute?"1":"0",target,DefaultMic(0),DefaultMic(1),DefaultMic(2),vm.Checked?receiver.ID:""};
+  // Pytanie przed zapisem stanu: „Nie” przerywa Start, zanim cokolwiek zmieni się w Windows.
+  int cableMask=ReplaceCable(old,target,CableId);
+  if(cableMask!=0&&MessageBox.Show(this,CableQuestion(cableMask),"VB-CABLE jako wyjście Windows",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)
+   throw new Exception("Wybierz głośniki lub słuchawki jako "+CableWhat(cableMask)+" (Win+R, mmsys.cpl) i kliknij Start.");
   if(sp!=null&&old[1]==sp.ID&&old[4]=="1"&&MessageBox.Show(this,"Wybrane głośniki są już wyciszone. Po Stop pozostaną wyciszone. Kontynuować?","Wyciszone głośniki",MessageBoxButtons.YesNo,MessageBoxIcon.Information)!=DialogResult.Yes)
    throw new Exception("Przed Start odcisz głośniki w Windows.");
   System.IO.File.WriteAllLines(state,old);
@@ -301,7 +356,12 @@ partial class Easy:Form {
    System.IO.File.Delete(state);routing=false;vm.Enabled=testMic.Enabled=true;
    if(skipped.Count>0)hint.Text=skippedNote="Nie znaleziono: "+string.Join(", ",skipped)+". Wybierz je ręcznie w Dźwięk Windows. Pozostałe ustawienia przywrócono.";
    else if(old[3]!=""&&old[1]==old[3])hint.Text=old[4]=="1"?"Głośniki były wyciszone przed Start i pozostały wyciszone.":"Przywrócono głośniki. Wyciszenie wyłączone.";
+   // Słuchawki w wierszach 1-3: tak było przed Start albo rola miała VB-CABLE (ReplaceCable).
+   // Komunikat nazywa te role tak samo jak pytanie przy Start (CableWhat).
+   else if(KeptRoles(old)!=0)hint.Text="Przywrócono ustawienia. Na słuchawkach zostaje: "+CableWhat(KeptRoles(old))+".";
    else hint.Text="Przywrócono poprzednie urządzenia.";
+   // Stan zapisany przed tą wersją mógł przywrócić VB-CABLE.
+   hint.Text=WithCable(hint.Text);
   }catch(Exception e){
    routing=true;vm.Enabled=testMic.Enabled=false;status.Text="Sprawdź urządzenia";start.Text="Ponów Stop";
    hint.Text="Sprawdź urządzenia audio i kliknij Ponów Stop. "+e.Message;
@@ -311,7 +371,11 @@ partial class Easy:Form {
   vmState.Text=vm.Checked?"Słuchawki pozostają aktywne do Stop. Aplikacje z domyślnym mikrofonem mogą odbierać głos i muzykę.":"Tryb zwykły. Domyślny mikrofon pozostanie bez zmian.";
   status.Text="Gotowy";status.ForeColor=mint;
   hint.Text="Start przełączy dźwięk na słuchawki"+(Speakers()!=null?" i wyciszy wybrane głośniki":"")+". Stop lub zamknięcie okna przywróci ustawienia Windows.";
-  if(cable==null||receiver==null)hint.Text="Brak VB-CABLE. Uruchom ponownie Windows i otwórz mikser.";
+  // Ostrzeżenie o VB-CABLE zastępuje zwykłą podpowiedź, a do „Brak VB-CABLE” jest dopisywane
+  // (np. aktywny tylko wariant 16-kanałowy jako domyślne wyjście).
+  string w=CableWarning();
+  if(w!=null)hint.Text=w;
+  if(cable==null||receiver==null)hint.Text=WithCable("Brak VB-CABLE. Uruchom ponownie Windows i otwórz mikser.");
  }
  int MusicPid(int pid){
   if(pid==0)return 0;

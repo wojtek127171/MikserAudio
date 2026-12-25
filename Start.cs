@@ -9,8 +9,8 @@ using System.Runtime.CompilerServices;
 [assembly: AssemblyDescription("Mikser głosu i muzyki dla VB-CABLE")]
 [assembly: AssemblyCompany("Voodoo_DWA")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Voodoo_DWA")]
-[assembly: AssemblyVersion("4.7.0.0")]
-[assembly: AssemblyFileVersion("4.7.0.0")]
+[assembly: AssemblyVersion("4.7.1.0")]
+[assembly: AssemblyFileVersion("4.7.1.0")]
 
 // Punkt wejścia programu. Biblioteki NAudio są wbudowane w EXE jako zasoby (BudujLatwy46.ps1)
 // i ładowane z pamięci, gdy Windows nie znajdzie ich obok programu. Ta klasa nie może używać

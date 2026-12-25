@@ -1,4 +1,4 @@
-﻿MIKSER STEREO 4.7  |  Instrukcja dla Windows 10 i 11 x64
+﻿MIKSER STEREO 4.7.1  |  Instrukcja dla Windows 10 i 11 x64
 ====================================================
 
 Mikser łączy głos z mikrofonu i muzykę z wybranego programu. W słuchawkach
@@ -37,10 +37,11 @@ w głośnikach i słuchawkach, a rozmówcy nie słyszą Twojego głosu.
 Otwórz Ustawienia > System > Dźwięk. Na wyjście wybierz zwykłe głośniki
 lub słuchawki, a na wejście fizyczny mikrofon. Zrób to przed pierwszym
 Start: mikser zapamiętuje urządzenia sprzed Start i po Stop przywraca
-je, więc przywróciłby także CABLE jako domyślny.
+je. Gdy domyślnym wyjściem jest VB-CABLE, mikser ostrzega w oknie,
+a przy Start pyta, czy po Stop zostawić dźwięk na słuchawkach.
 Ustaw niską głośność na początek. Podłącz słuchawki i włącz mikrofon.
 
-Wersja 4.7 działa z dowolnym mikrofonem (także mono, 16 lub 44,1 kHz)
+Mikser działa z dowolnym mikrofonem (także mono, 16 lub 44,1 kHz)
 i dowolnymi słuchawkami, na polskim i angielskim Windows 11. Głośniki
 nie są wymagane. Na Windows 10 (od wersji 2004) mikrofon i rozmowa
 działają, ale pobieranie muzyki z wybranego programu Microsoft oficjalnie
@@ -88,7 +89,9 @@ po kliknięciu Start. Nie musisz wyłączać maszyny wirtualnej.
 • „Wycisz mikrofon” wyłącza głos w miksie. Przy obu suwakach na zero
   mikser przestaje wysyłać dźwięk do VB-CABLE.
 • Stop lub zamknięcie okna przywraca wcześniejsze ustawienia dźwięku.
-  Głośniki wyciszone już przed Start pozostaną wyciszone.
+  Głośniki wyciszone już przed Start pozostaną wyciszone. Jeśli przy
+  Start zgodziłeś się zostawić słuchawki zamiast VB-CABLE, zostaną
+  słuchawki.
 • Jeśli pojawi się narastające buczenie, kliknij Stop. Sprawdź, czy
   nasłuch mikrofonu i CABLE Output jest wyłączony w Windows.
 • Gdy brakuje głosu, sprawdź fizyczny przycisk wyciszenia mikrofonu,

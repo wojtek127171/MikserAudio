@@ -40,6 +40,28 @@ partial class Easy{
   if(!rejected)throw new Exception("8-bit format accepted");
   Console.WriteLine("Mic formats OK: 44.1k mono -> "+frames+" frames/s, peak "+peak.ToString("0.000")+"; variable chunks max step "+maxStep.ToString("0.0000"));
  }
+ // VB-CABLE jako poprzednie wyjście (bez urządzeń): podmiana tylko w wierszach 1-3, w rolach z kablem.
+ static void CheckCable(){
+  Func<string,bool> isCable=id=>id=="CABLE";
+  var plain=new[]{"A","A","B","S","0","H","M","M","M",""};
+  var copy=(string[])plain.Clone();
+  if(ReplaceCable(copy,"H",isCable)!=0||!copy.SequenceEqual(plain))throw new Exception("Cable replace without cable");
+  var mixed=new[]{"CABLE","A","CABLE","CABLE","0","H","CABLE","CABLE","CABLE","CABLE"};
+  if(ReplaceCable(mixed,"H",isCable)!=5||!mixed.SequenceEqual(new[]{"H","A","H","CABLE","0","H","CABLE","CABLE","CABLE","CABLE"}))throw new Exception("Cable replace failed: "+string.Join(",",mixed));
+  // Treść pytania: cisza tylko przy kablu w obu rolach 0-1; „Pozostałe role” tylko przy niepełnej podmianie.
+  string comm=CableQuestion(4),main=CableQuestion(3),all=CableQuestion(7);
+  if(comm.Contains("nie słychać")||!comm.Contains("wyjście do rozmów")||!comm.Contains("Pozostałe role"))throw new Exception("Cable question (communications): "+comm);
+  if(!main.Contains("nie słychać")||main.Contains("do rozmów")||!main.Contains("Pozostałe role"))throw new Exception("Cable question (default): "+main);
+  if(!all.Contains("nie słychać")||!all.Contains("do rozmów")||all.Contains("Pozostałe role"))throw new Exception("Cable question (all): "+all);
+  // Kabel tylko w jednej z ról 0-1 (konsola albo multimedia): bez „nie słychać”, z nazwą roli.
+  string con=CableQuestion(1),mm=CableQuestion(2),conComm=CableQuestion(5);
+  if(con.Contains("nie słychać")||!con.Contains("Część dźwięku")||!con.Contains("konsoli")||!con.Contains("Pozostałe role"))throw new Exception("Cable question (console): "+con);
+  if(mm.Contains("nie słychać")||!mm.Contains("Część dźwięku")||!mm.Contains("multimediów")||!mm.Contains("Pozostałe role"))throw new Exception("Cable question (multimedia): "+mm);
+  if(conComm.Contains("nie słychać")||!conComm.Contains("konsoli")||!conComm.Contains("do rozmów")||!conComm.Contains("Pozostałe role"))throw new Exception("Cable question (console+comm): "+conComm);
+  // Komunikat po Stop: role ze słuchawkami w wierszach 1-3.
+  if(KeptRoles(new[]{"H","S","S","","0","H","M","M","M",""})!=1||KeptRoles(new[]{"S","S","S","","0","H","M","M","M",""})!=0||KeptRoles(new[]{"H","H","H","","0","H","M","M","M",""})!=7)throw new Exception("KeptRoles failed");
+  Console.WriteLine("Cable default OK");
+ }
  // Pliki stanu i ustawień. Nie zmienia ustawień Windows: nieistniejące ID jest pomijane,
  // a w wierszu 4 jest bieżące domyślne wyjście z bieżącym wyciszeniem.
  static void CheckFiles(){
@@ -47,13 +69,16 @@ partial class Easy{
   string devices=Path.Combine(dir,"urzadzenia42.txt"),music=Path.Combine(dir,"muzyka42.txt"),settings=Path.Combine(dir,"ustawienia.txt");
   if(File.Exists(devices)||File.Exists(music))throw new Exception("Pliki stanu istnieją. Najpierw otwórz mikser, aby przywrócił ustawienia.");
   string[] backup=File.Exists(settings)?File.ReadAllLines(settings):null;
-  string[] outs=new string[3],mics=new string[3];bool outMuted;
+  string[] outs=new string[3],mics=new string[3];bool outMuted;string plainOut=null;
   using(var en=new MMDeviceEnumerator()){
    for(int i=0;i<3;i++){
     using(var d=en.GetDefaultAudioEndpoint(DataFlow.Render,(Role)i))outs[i]=d.ID;
     using(var d=en.GetDefaultAudioEndpoint(DataFlow.Capture,(Role)i))mics[i]=d.ID;
    }
    using(var d=en.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia))outMuted=d.AudioEndpointVolume.Mute;
+   // Przypadek 4 potrzebuje wyjścia z listy słuchawek, czyli spoza VB-CABLE (domyślne może być kablem).
+   foreach(var d in en.EnumerateAudioEndPoints(DataFlow.Render,DeviceState.Active))
+    if(plainOut==null&&!IsCable(d))plainOut=d.ID;
   }
   string fake="{0.0.0.00000000}.{00000000-0000-0000-0000-000000000046}";
   try{
@@ -105,11 +130,14 @@ partial class Easy{
    // 4. Słuchawki i wyciszane głośniki zapisane jako to samo urządzenie (np. słuchawki USB odłączone,
    //    odsłuch wrócił na głośniki): „Wycisz przy Start” wraca do „(nic nie wyciszaj)”, a lista
    //    wyciszania nie zawiera wybranych słuchawek.
-   File.WriteAllLines(settings,new[]{"mic=","ears="+outs[1],"mute="+outs[1],"vm=0"});
+   if(plainOut==null)throw new Exception("Brak aktywnego wyjścia spoza VB-CABLE.");
+   File.WriteAllLines(settings,new[]{"mic=","ears="+plainOut,"mute="+plainOut,"vm=0"});
    using(var e=new Easy()){
     var hp=e.ears.SelectedItem as MMDevice;
-    if(hp==null||hp.ID!=outs[1]||e.Speakers()!=null)throw new Exception("Mute/ears conflict not resolved");
+    if(hp==null||hp.ID!=plainOut||e.Speakers()!=null)throw new Exception("Mute/ears conflict not resolved");
     if(e.muteList.Items.OfType<MMDevice>().Any(d=>d.ID==hp.ID))throw new Exception("Headphones present in mute list");
+    // CableId: VB-CABLE po ID rozpoznany, nieistniejące i puste ID - nie.
+    if(e.CableId(fake)||e.CableId("")||e.CableId(null)||e.cable!=null&&!e.CableId(e.cable.ID))throw new Exception("CableId failed");
     Console.WriteLine("Mute/ears conflict OK: "+e.muteList.Text);
     e.Close();
    }
@@ -119,19 +147,30 @@ partial class Easy{
    if(backup!=null)File.WriteAllLines(settings,backup);else if(File.Exists(settings))File.Delete(settings);
   }
  }
+ // Domyślne wyjście we wszystkich trzech rolach (ID, nazwa) oraz wyciszenie i głośność multimediów.
  static string DefaultOut(out bool muted,out float volume){
-  using(var en=new MMDeviceEnumerator())
-  using(var d=en.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia)){
-   muted=d.AudioEndpointVolume.Mute;volume=d.AudioEndpointVolume.MasterVolumeLevelScalar;
-   return d.ID+" ("+d.FriendlyName+")";
+  using(var en=new MMDeviceEnumerator()){
+   string ids="";
+   for(int i=0;i<3;i++)using(var r=en.GetDefaultAudioEndpoint(DataFlow.Render,(Role)i))ids+=(i>0?" | ":"")+r.ID+(i==1?" ("+r.FriendlyName+")":"");
+   using(var d=en.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia)){
+    muted=d.AudioEndpointVolume.Mute;volume=d.AudioEndpointVolume.MasterVolumeLevelScalar;
+   }
+   return ids;
   }
  }
  public static void Check(){
  Application.EnableVisualStyles();
  CheckFormats();
+ CheckCable();
  CheckFiles();
  // Start i Stop / zamknięcie okna przy zerowych suwakach, na urządzeniach wybranych w mikserze
- // (ustawienia.txt). Po Stop domyślne wyjście, jego wyciszenie i głośność muszą wrócić.
+ // (ustawienia.txt). Po Stop domyślne wyjście we wszystkich rolach, wyciszenie i głośność muszą wrócić.
+ // Przy VB-CABLE w którejś roli Start pyta (okno Tak/Nie), a Stop celowo nie wraca na kabel,
+ // więc próba sprzętowa jest pomijana jawnie.
+ using(var probe=new Easy())if(probe.CableRoles()!=0){
+  Console.WriteLine("SKIP Start/Stop: domyślne wyjście Windows to VB-CABLE ("+CableWhat(probe.CableRoles())+"). Ustaw głośniki i uruchom test ponownie.");
+  probe.Close();return;
+ }
  for(int k=0;k<2;k++){
  using(var e=new Easy()){
  e.Show();Application.DoEvents();

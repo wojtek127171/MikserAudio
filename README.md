@@ -4,7 +4,7 @@ Mały program dla Windows, który łączy **głos z mikrofonu** z **muzyką z wy
 
 *English summary: a small Windows tool that mixes your microphone with audio from one chosen app and sends the mix to calls through VB-CABLE. Polish user interface only.*
 
-Status: **aktualny** dla wydania **4.7** (2026-12-25, tag `v4.7`). Interfejs programu jest po polsku.
+Status: **aktualny** dla wydania **4.7.1** (2026-12-25, tag `v4.7.1`). Interfejs programu jest po polsku.
 
 ## 1. Do czego się przydaje
 
@@ -43,7 +43,7 @@ VB-CABLE to wirtualny kabel: to, co mikser wyśle na **CABLE Input**, wychodzi z
 
 1. Zainstaluj sterownik VB-CABLE ze strony producenta: https://vb-audio.com/Cable/. Rozpakuj ZIP, uruchom `VBCABLE_Setup_x64.exe` jako administrator, kliknij **Install Driver** i uruchom komputer ponownie.
 
-   **Uwaga:** po instalacji Windows często ustawia **CABLE Input** jako domyślne wyjście dźwięku, a **CABLE Output** jako domyślny mikrofon. Słychać wtedy ciszę w głośnikach i słuchawkach, a rozmówcy nie słyszą Twojego głosu. Przed pierwszym uruchomieniem miksera otwórz **Ustawienia > System > Dźwięk** i wybierz z powrotem swoje głośniki lub słuchawki oraz fizyczny mikrofon. Mikser po **Stop** przywraca urządzenia sprzed **Start**, więc przywróciłby także VB-CABLE jako domyślne.
+   **Uwaga:** po instalacji Windows często ustawia **CABLE Input** jako domyślne wyjście dźwięku, a **CABLE Output** jako domyślny mikrofon. Słychać wtedy ciszę w głośnikach i słuchawkach, a rozmówcy nie słyszą Twojego głosu. Przed pierwszym uruchomieniem miksera otwórz **Ustawienia > System > Dźwięk** i wybierz z powrotem swoje głośniki lub słuchawki oraz fizyczny mikrofon. Mikser po **Stop** przywraca urządzenia sprzed **Start**. Od wersji 4.7.1 ostrzega, gdy domyślnym wyjściem jest VB-CABLE, a przy **Start** pyta, czy po **Stop** zostawić dźwięk na słuchawkach zamiast wracać na kabel.
 2. Pobierz `MikserLatwy46.exe` ze strony [Releases](../../releases).
 3. Zapisz EXE w osobnym folderze, w którym możesz zapisywać pliki, np. `Dokumenty\Mikser`.
 4. Uruchom program. Plik nie ma podpisu cyfrowego, więc Windows SmartScreen może pokazać ostrzeżenie „System Windows ochronił Twój komputer”. Kliknij wtedy **Więcej informacji**, a potem **Uruchom mimo to**. Pobieraj program tylko z tej strony.
@@ -64,7 +64,7 @@ Szczegółowa instrukcja krok po kroku, z rozwiązywaniem problemów, jest w pli
 
 ## 6. Bezpieczeństwo ustawień
 
-Na czas pracy mikser zmienia domyślne urządzenia dźwięku i głośność wybranego programu. Stan sprzed zmian zapisuje w plikach obok EXE. Jeśli program zostanie przerwany (awaria, wyłączenie komputera), przy następnym uruchomieniu sam przywróci ustawienia. Gdy poprzedniego urządzenia już nie ma, przywraca resztę i informuje, co trzeba wybrać ręcznie.
+Na czas pracy mikser zmienia domyślne urządzenia dźwięku i głośność wybranego programu. Stan sprzed zmian zapisuje w plikach obok EXE. Jeśli program zostanie przerwany (awaria, wyłączenie komputera), przy następnym uruchomieniu sam przywróci ustawienia. Gdy poprzedniego urządzenia już nie ma, przywraca resztę i informuje, co trzeba wybrać ręcznie. Jeśli przed Start domyślnym wyjściem był VB-CABLE i zgodzisz się na to w oknie pytania, po Stop zostaną słuchawki.
 
 ## 7. Ograniczenia
 

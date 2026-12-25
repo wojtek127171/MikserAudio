@@ -31,6 +31,8 @@ Status: **aktualny** dla wydania **4.7** (2026-12-25, tag `v4.7`). Interfejs pro
 ## 4. Instalacja
 
 1. Zainstaluj sterownik VB-CABLE ze strony producenta: https://vb-audio.com/Cable/. Rozpakuj ZIP, uruchom `VBCABLE_Setup_x64.exe` jako administrator, kliknij **Install Driver** i uruchom komputer ponownie.
+
+   **Uwaga:** po instalacji Windows często ustawia **CABLE Input** jako domyślne wyjście dźwięku, a **CABLE Output** jako domyślny mikrofon. Słychać wtedy ciszę w głośnikach i słuchawkach, a rozmówcy nie słyszą Twojego głosu. Przed pierwszym uruchomieniem miksera otwórz **Ustawienia > System > Dźwięk** i wybierz z powrotem swoje głośniki lub słuchawki oraz fizyczny mikrofon. Mikser po **Stop** przywraca urządzenia sprzed **Start**, więc przywróciłby także VB-CABLE jako domyślne.
 2. Pobierz `MikserLatwy46.exe` ze strony [Releases](../../releases).
 3. Zapisz EXE w osobnym folderze, w którym możesz zapisywać pliki, np. `Dokumenty\Mikser`.
 4. Uruchom program. Plik nie ma podpisu cyfrowego, więc Windows SmartScreen może pokazać ostrzeżenie „System Windows ochronił Twój komputer”. Kliknij wtedy **Więcej informacji**, a potem **Uruchom mimo to**. Pobieraj program tylko z tej strony.

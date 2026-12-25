@@ -30,8 +30,14 @@ f) Zapisz swoją pracę i uruchom komputer ponownie.
 
 3. Sprawdź urządzenia po restarcie
 ----------------------------------
-Otwórz Ustawienia > System > Dźwięk. Na wyjście wybierz zwykłe głośniki,
-a na wejście fizyczny mikrofon. Instalator mógł zmienić te ustawienia.
+UWAGA: po instalacji VB-CABLE Windows często ustawia CABLE Input jako
+domyślne wyjście, a CABLE Output jako domyślny mikrofon. Objawy: cisza
+w głośnikach i słuchawkach, a rozmówcy nie słyszą Twojego głosu.
+
+Otwórz Ustawienia > System > Dźwięk. Na wyjście wybierz zwykłe głośniki
+lub słuchawki, a na wejście fizyczny mikrofon. Zrób to przed pierwszym
+Start: mikser zapamiętuje urządzenia sprzed Start i po Stop przywraca
+je, więc przywróciłby także CABLE jako domyślny.
 Ustaw niską głośność na początek. Podłącz słuchawki i włącz mikrofon.
 
 Wersja 4.7 działa z dowolnym mikrofonem (także mono, 16 lub 44,1 kHz)

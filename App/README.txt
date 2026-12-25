@@ -1,4 +1,4 @@
-﻿MIKSER STEREO 4.8  |  Instrukcja dla Windows 10 i 11 x64
+﻿MIKSER STEREO 4.8.1  |  Instrukcja dla Windows 10 i 11 x64
 ====================================================
 
 Mikser łączy głos z mikrofonu i muzykę z wybranego programu. W słuchawkach
@@ -80,8 +80,9 @@ b) Wybierz mikrofon i słuchawki. W polu „Wycisz przy Start” wybierz
    te głośniki w „Wycisz przy Start” albo zmień wyjście w tym programie.
    Kliknij „Test mikrofonu”, powiedz kilka słów, sprawdź pasek
    i kliknij „Zakończ test”.
-c) Otwórz odtwarzacz lub przeglądarkę. Kliknij „Odśwież” i wybierz program
-   w polu „Muzyka z”. W mikserze głośności Windows ustaw dla tej aplikacji
+c) Otwórz odtwarzacz lub przeglądarkę i włącz muzykę. Kliknij „Odśwież”
+   i wybierz program w polu „Muzyka z” (lista pokazuje tylko programy,
+   które grają). W mikserze głośności Windows ustaw dla tej aplikacji
    wyjście „Domyślne”. Udostępniany może być dźwięk wszystkich kart tej
    przeglądarki. Rozmowę prowadź w innym programie.
 d) Zacznij od 30% głosu i 8% muzyki. Wybierz jeden z trybów poniżej.

@@ -62,10 +62,10 @@ partial class Easy:Form {
   s.ValueChanged+=delegate{num.Text=s.Value+"%";Gains();};
  }
  public Easy(){
-  Text="Mikser stereo  •  4.8  •  VB-CABLE";BackColor=ink;Font=new Font("Segoe UI",10);
+  Text="Mikser stereo  •  4.8.1  •  VB-CABLE";BackColor=ink;Font=new Font("Segoe UI",10);
   ClientSize=new Size(636,796);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
-  TextAt("Mikser stereo",23,10,250,52,21,Color.White);
-  TextAt("WERSJA 4.8",250,20,130,35,10,mint);
+  TextAt("Mikser stereo",23,10,220,52,21,Color.White);// Węższe niż 250: pole tytułu zasłaniało początek „WERSJA”.
+  TextAt("WERSJA 4.8.1",250,20,130,35,10,mint);
   status=TextAt("Zatrzymany",430,15,186,46,11,soft);
   mic=ListAt("Mikrofon",79,438);
   ears=ListAt("Słuchawki",122,438);
@@ -131,14 +131,44 @@ partial class Easy:Form {
    if(!routing&&(music!=null||snap!=null))hint.Text=WithCable(string.Join(" ",new[]{skippedNote,snap,music}.Where(x=>x!=null)));
   };
  }
+ // Nazwy procesów, które grają teraz dźwięk: sesja w stanie Active na dowolnym aktywnym
+ // wyjściu (nie tylko na wybranych słuchawkach - przed Start program gra zwykle na głośniki).
+ // null, gdy Windows nie podał listy wyjść: wtedy lista programów nie jest filtrowana.
+ System.Collections.Generic.HashSet<string> Sounding(){
+  var names=new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  MMDevice[] outs;
+  try{outs=dev.EnumerateAudioEndPoints(DataFlow.Render,DeviceState.Active).ToArray();}catch{return null;}
+  foreach(var d in outs)using(d){
+   try{
+    var sessions=d.AudioSessionManager.Sessions;
+    for(int i=0;i<sessions.Count;i++){
+     try{
+      var a=sessions[i];
+      if((int)a.State!=1||a.GetProcessID==0)continue;// 1 = AudioSessionStateActive
+      using(var p=Process.GetProcessById((int)a.GetProcessID))names.Add(p.ProcessName);
+     }catch{}
+    }
+   }catch{}
+  }
+  return names;
+ }
+ // Filtr listy „Muzyka z”: zostaje program, który gra (nazwa procesu w sounding),
+ // oraz źródło o pid keep (muzyka wybrana w trakcie pracy, chwilowo zatrzymana).
+ // sounding == null: bez filtrowania.
+ static bool Audible(string process,int pid,System.Collections.Generic.ICollection<string> sounding,int keep){
+  return sounding==null||pid==keep||sounding.Contains(process);
+ }
  void Programs(){
   var old=apps.SelectedItem as Source;apps.Items.Clear();
   var choices=new System.Collections.Generic.List<Source>();
+  var sounding=Sounding();
+  int keep=running&&old!=null?old.pid:0;
   foreach(var p in Process.GetProcesses())using(p){
    try{
     if(p.MainWindowHandle==IntPtr.Zero||p.Id==Process.GetCurrentProcess().Id)continue;
     var n=p.ProcessName;
     if(n.Equals("vmconnect",StringComparison.OrdinalIgnoreCase)||n.Equals("mstsc",StringComparison.OrdinalIgnoreCase)||n.StartsWith("Mikser")||new[]{"explorer","ShellExperienceHost","SystemSettings","ApplicationFrameHost","Mikser"}.Contains(n))continue;
+    if(!Audible(n,p.Id,sounding,keep))continue;
     switch(n.ToLowerInvariant()){
      case "chrome":n="Google Chrome  •  YouTube";break;
      case "msedge":n="Microsoft Edge  •  YouTube";break;

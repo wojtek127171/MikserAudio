@@ -4,7 +4,7 @@ Mały program dla Windows, który łączy **głos z mikrofonu** z **muzyką z wy
 
 *English summary: a small Windows tool that mixes your microphone with audio from one chosen app and sends the mix to calls through VB-CABLE. Polish user interface only.*
 
-Status: **aktualny** dla wydania **4.8** (2026-12-25, tag `v4.8`). Interfejs programu jest po polsku.
+Status: **aktualny** dla wydania **4.8.1** (2026-12-25, tag `v4.8.1`). Interfejs programu jest po polsku.
 
 ## 1. Do czego się przydaje
 
@@ -59,7 +59,7 @@ Szczegółowa instrukcja krok po kroku, z rozwiązywaniem problemów, jest w pli
 
 1. Wybierz **mikrofon**, **słuchawki** i w polu **„Wycisz przy Start”** głośniki albo „(nic nie wyciszaj)”.
 2. Kliknij **Test mikrofonu** i sprawdź, czy pasek rośnie, gdy mówisz.
-3. Wybierz program z muzyką i kliknij **Start**.
+3. Włącz muzykę w odtwarzaczu lub przeglądarce, kliknij **Odśwież** i wybierz ten program w polu **„Muzyka z”**. Lista pokazuje tylko programy, które w tej chwili grają. Kliknij **Start**.
 4. W komunikatorze ustaw jako mikrofon **CABLE Output (VB-Audio Virtual Cable)**.
 5. Po rozmowie kliknij **Stop**.
 

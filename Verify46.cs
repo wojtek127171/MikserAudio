@@ -74,6 +74,16 @@ partial class Easy{
   if(CableNames(3,0)!="domyślne wyjście"||CableNames(0,4)!="mikrofon do rozmów"||CableNames(7,3)!="domyślne wyjście i wyjście do rozmów oraz mikrofon")throw new Exception("CableNames failed");
   Console.WriteLine("Cable default OK");
  }
+ // Lista „Muzyka z” (bez urządzeń): tylko grające programy (nazwa bez rozróżniania wielkości liter),
+ // źródło wybrane w trakcie pracy zostaje, null zamiast zbioru grających (błąd wyliczania wyjść w Sounding) = bez filtra.
+ static void CheckAudible(){
+  var sounding=new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase){"spotify","chrome"};
+  if(!Audible("Spotify",100,sounding,0)||!Audible("chrome",200,sounding,0))throw new Exception("Audible: playing program dropped");
+  if(Audible("mmc",300,sounding,0)||Audible("bd_hub_ui",301,sounding,0)||Audible("NVIDIA Overlay",302,sounding,0))throw new Exception("Audible: silent program kept");
+  if(!Audible("vlc",400,sounding,400)||Audible("vlc",400,sounding,401))throw new Exception("Audible: keep failed");
+  if(!Audible("mmc",300,null,0))throw new Exception("Audible: null filter");
+  Console.WriteLine("Audible OK");
+ }
  // Pliki stanu i ustawień. Nie zmienia ustawień Windows: nieistniejące ID jest pomijane,
  // a w wierszu 4 jest bieżące domyślne wyjście z bieżącym wyciszeniem.
  static void CheckFiles(){
@@ -197,7 +207,14 @@ partial class Easy{
  Application.EnableVisualStyles();
  CheckFormats();
  CheckCable();
+ CheckAudible();
  CheckFiles();
+ using(var probe=new Easy()){
+  var s=probe.Sounding();
+  if(s==null)throw new Exception("Sounding: brak listy wyjść");
+  Console.WriteLine("Sounding: "+(s.Count==0?"(nic nie gra)":string.Join(", ",s.OrderBy(x=>x))));
+  probe.Close();
+ }
  // Start i Stop / zamknięcie okna przy zerowych suwakach, na urządzeniach wybranych w mikserze
  // (ustawienia.txt). Po Stop domyślne wyjście we wszystkich rolach, wyciszenie i głośność muszą wrócić.
  // Przy VB-CABLE w którejś roli Start pyta (okno Tak/Nie), a Stop celowo nie wraca na kabel,

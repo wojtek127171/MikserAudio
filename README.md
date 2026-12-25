@@ -28,6 +28,17 @@ Status: **aktualny** dla wydania **4.7** (2026-12-25, tag `v4.7`). Interfejs pro
 - **Sterownik VB-CABLE** firmy VB-Audio, instalowany osobno (punkt 4).
 - Mikrofon i słuchawki. Głośniki nie są wymagane.
 
+### 3.1. Dlaczego VB-CABLE, a nie „Miks stereo”
+
+„Miks stereo” z Windows nagrywa wszystko, co karta dźwiękowa wysyła do głośników. Do rozmowy się nie nadaje:
+
+- **Echo u rozmówców.** Ich głosy też przechodzą przez Twoją kartę, więc Miks stereo odsyła je z powrotem razem z muzyką, a do tego dźwięki systemu i powiadomienia.
+- **Brak Twojego głosu.** Mikrofonu w nim nie ma. Dodanie go przez „Nasłuchuj tego urządzenia” daje opóźniony odsłuch siebie w słuchawkach i ryzyko sprzężenia.
+- **Brak osobnych głośności** dla głosu i muzyki.
+- **Często go nie ma.** Dają go tylko niektóre sterowniki (zwykle Realtek), często jest wyłączony i obejmuje tylko jedną kartę, więc nie słyszy np. słuchawek USB ani Bluetooth.
+
+VB-CABLE to wirtualny kabel: to, co mikser wyśle na **CABLE Input**, wychodzi z **CABLE Output**, który komunikator widzi jak zwykły mikrofon. Mikser wysyła tam tylko Twój głos i muzykę z wybranego programu, każde z własną głośnością, bez głosów rozmówców i dźwięków systemu. Windows nie pozwala zwykłemu programowi utworzyć własnego mikrofonu, dlatego potrzebny jest osobny sterownik.
+
 ## 4. Instalacja
 
 1. Zainstaluj sterownik VB-CABLE ze strony producenta: https://vb-audio.com/Cable/. Rozpakuj ZIP, uruchom `VBCABLE_Setup_x64.exe` jako administrator, kliknij **Install Driver** i uruchom komputer ponownie.

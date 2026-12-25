@@ -1,0 +1,83 @@
+# Mikser Audio
+
+Mały program dla Windows, który łączy **głos z mikrofonu** z **muzyką z wybranego programu** (np. przeglądarki) i wysyła ten miks do rozmowy przez wirtualny kabel audio [VB-CABLE](https://vb-audio.com/Cable/). W słuchawkach słyszysz muzykę i rozmówców, a rozmówcy słyszą Ciebie i muzykę.
+
+*English summary: a small Windows tool that mixes your microphone with audio from one chosen app and sends the mix to calls through VB-CABLE. Polish user interface only.*
+
+Wersja: **4.7**. Interfejs programu jest po polsku.
+
+## 1. Do czego się przydaje
+
+- Wspólne słuchanie muzyki podczas rozmowy w komunikatorze (Discord, Teams, Zoom, Skype i inne).
+- Podkład muzyczny pod głos, np. przy prowadzeniu spotkania.
+- Rozmowa z maszyny wirtualnej Hyper-V z muzyką z komputera głównego (tryb VM).
+
+## 2. Co potrafi
+
+- Osobne suwaki głośności głosu i muzyki. Muzyka pochodzi tylko z jednego wybranego programu, a nie z całego systemu.
+- Działa z dowolnym mikrofonem: mono lub stereo, 16-96 kHz, 16/24/32 bity.
+- Na czas pracy przełącza dźwięk Windows na słuchawki i opcjonalnie wycisza wybrane głośniki, żeby uniknąć echa.
+- Po Stop, zamknięciu okna, a nawet po awarii programu przywraca poprzednie urządzenia, wyciszenie i głośność programu.
+- Pamięta wybrane urządzenia w pliku `ustawienia.txt` obok programu.
+- Jeden plik EXE: nic nie instaluje i nie zmienia rejestru.
+
+## 3. Wymagania
+
+- **Windows 11 x64.** Na Windows 10 (od wersji 2004) mikrofon i rozmowa działają, ale pobieranie dźwięku z jednego programu Microsoft oficjalnie obsługuje dopiero w Windows 11. Na Windows 10 nie było to testowane.
+- **.NET Framework 4.7.2 lub nowszy.** Jest wbudowany w Windows 10 i 11.
+- **Sterownik VB-CABLE** firmy VB-Audio, instalowany osobno (punkt 4).
+- Mikrofon i słuchawki. Głośniki nie są wymagane.
+
+## 4. Instalacja
+
+1. Zainstaluj sterownik VB-CABLE ze strony producenta: https://vb-audio.com/Cable/. Rozpakuj ZIP, uruchom `VBCABLE_Setup_x64.exe` jako administrator, kliknij **Install Driver** i uruchom komputer ponownie.
+2. Pobierz `MikserLatwy46.exe` ze strony [Releases](../../releases).
+3. Zapisz EXE w osobnym folderze, w którym możesz zapisywać pliki, np. `Dokumenty\Mikser`.
+4. Uruchom program. Plik nie ma podpisu cyfrowego, więc Windows SmartScreen może pokazać ostrzeżenie „System Windows ochronił Twój komputer”. Kliknij wtedy **Więcej informacji**, a potem **Uruchom mimo to**. Pobieraj program tylko z tej strony.
+
+Szczegółowa instrukcja krok po kroku, z rozwiązywaniem problemów, jest w pliku [`App/README.txt`](App/README.txt).
+
+## 5. Pierwsze uruchomienie
+
+1. Wybierz **mikrofon**, **słuchawki** i w polu **„Wycisz przy Start”** głośniki albo „(nic nie wyciszaj)”.
+2. Kliknij **Test mikrofonu** i sprawdź, czy pasek rośnie, gdy mówisz.
+3. Wybierz program z muzyką i kliknij **Start**.
+4. W komunikatorze ustaw jako mikrofon **CABLE Output (VB-Audio Virtual Cable)**.
+5. Po rozmowie kliknij **Stop**.
+
+**Start zawsze przełącza dźwięk Windows na słuchawki**, więc z głośników nic nie słychać, nawet przy „(nic nie wyciszaj)”. Wyciszenie dotyczy dodatkowo programów, które grają wprost na głośniki z pominięciem ustawienia domyślnego.
+
+**Tryb VM** zaznacz tylko wtedy, gdy rozmawiasz z maszyny wirtualnej Hyper-V. W połączeniu z maszyną wybierz wtedy zdalne audio.
+
+## 6. Bezpieczeństwo ustawień
+
+Na czas pracy mikser zmienia domyślne urządzenia dźwięku i głośność wybranego programu. Stan sprzed zmian zapisuje w plikach obok EXE. Jeśli program zostanie przerwany (awaria, wyłączenie komputera), przy następnym uruchomieniu sam przywróci ustawienia. Gdy poprzedniego urządzenia już nie ma, przywraca resztę i informuje, co trzeba wybrać ręcznie.
+
+## 7. Ograniczenia
+
+- Brak podpisu cyfrowego (ostrzeżenie SmartScreen).
+- Tylko Windows x64, tylko jeden program jako źródło muzyki naraz.
+- Przy VB-CABLE ustawionym na format inny niż 48 kHz program nie był testowany.
+
+## 8. Budowanie ze źródeł
+
+Wystarczy Windows z .NET Framework 4.x (kompilator `csc.exe` jest w systemie), bez Visual Studio:
+
+```powershell
+.\BudujLatwy46.ps1   # tworzy App\MikserLatwy46.exe z wbudowanym NAudio
+.\Test46.ps1         # tworzy App\MikserTest46.exe (test)
+```
+
+Uwaga: `MikserTest46.exe` przełącza prawdziwe urządzenia audio na kilka sekund. Nie uruchamiaj go w trakcie rozmowy.
+
+## 9. Licencje i podziękowania
+
+- **Mikser Audio**: licencja MIT, [`LICENSE`](LICENSE). Copyright (c) 2026 Voodoo_DWA.
+- **NAudio 2.2.1** (Mark Heath i współtwórcy), wbudowane w EXE: licencja MIT, [`App/NAudio-license.txt`](App/NAudio-license.txt).
+- **VB-CABLE** to osobny produkt firmy VB-Audio Software (https://vb-audio.com/Cable/). Jest rozpowszechniany jako donationware: bezpłatny do użytku prywatnego, a do użytku zawodowego lub w firmie wymaga licencji producenta. Mikser Audio nie jest produktem VB-Audio, nie zawiera sterownika VB-CABLE i nie jest z tą firmą powiązany.
+
+## 10. Jak powstał
+
+Autor wymyślił program, określił wymagania, podejmował decyzje i testował go na własnym sprzęcie. Kod pisano z pomocą narzędzi AI (asystentów programowania), a każdą zmianę sprawdzał drugi, niezależny asystent.
+
+Program jest udostępniony „tak jak jest”, bez gwarancji (patrz `LICENSE`).

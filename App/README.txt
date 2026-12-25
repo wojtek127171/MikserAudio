@@ -1,4 +1,4 @@
-﻿MIKSER STEREO 4.7.1  |  Instrukcja dla Windows 10 i 11 x64
+﻿MIKSER STEREO 4.8  |  Instrukcja dla Windows 10 i 11 x64
 ====================================================
 
 Mikser łączy głos z mikrofonu i muzykę z wybranego programu. W słuchawkach
@@ -13,10 +13,19 @@ Utwórz osobny folder, w którym możesz zapisywać pliki, np. Dokumenty\Mikser,
 i zapisz w nim EXE. Do działania wystarczy sam MikserLatwy46.exe;
 obok siebie zapisuje swoje ustawienia (ustawienia.txt) i stan pracy.
 
-2. Zainstaluj sterownik VB-CABLE (jednorazowo)
+2. Otwórz mikser przed instalacją VB-CABLE
+------------------------------------------
+Jeśli masz już VB-CABLE (w ustawieniach dźwięku Windows widzisz CABLE
+Input i CABLE Output), pomiń punkty 2 i 3 i przejdź do punktu 4.
+
+Otwórz MikserLatwy46.exe i zamknij go. Mikser pokaże „Brak VB-CABLE”
+i zapisze obecne domyślne wyjście i mikrofon Windows (plik
+przed-vbcable.txt obok EXE). Po instalacji VB-CABLE przywrócisz je
+jednym kliknięciem.
+
+3. Zainstaluj sterownik VB-CABLE (jednorazowo)
 -----------------------------------------------
-Sterownik pobierz osobno. Jeśli widzisz już CABLE Input i CABLE Output
-w ustawieniach dźwięku Windows, przejdź do punktu 3.
+Sterownik pobierz osobno.
 
 a) Otwórz stronę producenta https://vb-audio.com/Cable/
 b) W sekcji VB-CABLE Virtual Audio Device wybierz pakiet dla Windows
@@ -28,17 +37,28 @@ e) Kliknij „Install Driver”. Jeśli widzisz „Remove Driver”, zamknij okn
    aby nie usuwać zainstalowanego sterownika.
 f) Zapisz swoją pracę i uruchom komputer ponownie.
 
-3. Sprawdź urządzenia po restarcie
-----------------------------------
+4. Po restarcie otwórz mikser i przywróć urządzenia
+---------------------------------------------------
 UWAGA: po instalacji VB-CABLE Windows często ustawia CABLE Input jako
 domyślne wyjście, a CABLE Output jako domyślny mikrofon. Objawy: cisza
 w głośnikach i słuchawkach, a rozmówcy nie słyszą Twojego głosu.
 
-Otwórz Ustawienia > System > Dźwięk. Na wyjście wybierz zwykłe głośniki
-lub słuchawki, a na wejście fizyczny mikrofon. Zrób to przed pierwszym
-Start: mikser zapamiętuje urządzenia sprzed Start i po Stop przywraca
-je. Gdy domyślnym wyjściem jest VB-CABLE, mikser ostrzega w oknie,
-a przy Start pyta, czy po Stop zostawić dźwięk na słuchawkach.
+Otwórz mikser z tego samego folderu co w punkcie 2. Jeśli instalacja
+przestawiła urządzenia, mikser zapyta, czy przywrócić te sprzed
+instalacji. Sprawdź nazwy i kliknij „Tak”. Mikser zmienia tylko te
+ustawienia, w których jest VB-CABLE, i pyta tylko raz. Jeśli pytania
+nie ma, urządzenia zostały bez zmian – przejdź do punktu 5.
+
+Gdy mikser nie zapisał urządzeń (np. VB-CABLE był zainstalowany
+wcześniej) albo zapisanego urządzenia już nie ma, a VB-CABLE jest
+domyślnym wyjściem lub mikrofonem, mikser ostrzega w oknie i pokazuje
+przycisk „Napraw”. Ustawia on wyjście
+z pola „Wycisz przy Start” (a gdy tam nic – słuchawki) i mikrofon
+z pola „Mikrofon”; przed zmianą pokazuje nazwy urządzeń. Możesz też
+zmienić urządzenia ręcznie: Ustawienia > System > Dźwięk.
+Zrób to przed pierwszym Start: mikser zapamiętuje urządzenia sprzed
+Start i po Stop przywraca je. Gdy przy Start domyślnym wyjściem jest
+nadal VB-CABLE, mikser pyta, czy po Stop zostawić dźwięk na słuchawkach.
 Ustaw niską głośność na początek. Podłącz słuchawki i włącz mikrofon.
 
 Mikser działa z dowolnym mikrofonem (także mono, 16 lub 44,1 kHz)
@@ -47,7 +67,7 @@ nie są wymagane. Na Windows 10 (od wersji 2004) mikrofon i rozmowa
 działają, ale pobieranie muzyki z wybranego programu Microsoft oficjalnie
 obsługuje dopiero w Windows 11; jeśli Windows odmówi, mikser to pokaże.
 
-4. Uruchom i przetestuj
+5. Uruchom i przetestuj
 -----------------------
 a) Otwórz MikserLatwy46.exe. Mikser nie wymaga osobnego instalatora.
 b) Wybierz mikrofon i słuchawki. W polu „Wycisz przy Start” wybierz
@@ -81,7 +101,7 @@ W VMConnect w trybie sesji rozszerzonej wybierz Pokaż opcje > Zasoby lokalne
 W maszynie wybierz „Zdalne audio”. Jeśli brak sygnału, połącz się ponownie
 po kliknięciu Start. Nie musisz wyłączać maszyny wirtualnej.
 
-5. Podczas rozmowy i po niej
+6. Podczas rozmowy i po niej
 -----------------------------
 • Start przełącza dźwięk na słuchawki i wycisza głośniki wybrane w polu
   „Wycisz przy Start”.

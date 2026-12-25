@@ -4,7 +4,7 @@ Mały program dla Windows, który łączy **głos z mikrofonu** z **muzyką z wy
 
 *English summary: a small Windows tool that mixes your microphone with audio from one chosen app and sends the mix to calls through VB-CABLE. Polish user interface only.*
 
-Status: **aktualny** dla wydania **4.7.1** (2026-12-25, tag `v4.7.1`). Interfejs programu jest po polsku.
+Status: **aktualny** dla wydania **4.8** (2026-12-25, tag `v4.8`). Interfejs programu jest po polsku.
 
 ## 1. Do czego się przydaje
 
@@ -19,6 +19,7 @@ Status: **aktualny** dla wydania **4.7.1** (2026-12-25, tag `v4.7.1`). Interfejs
 - Na czas pracy przełącza dźwięk Windows na słuchawki i opcjonalnie wycisza wybrane głośniki, żeby uniknąć echa.
 - Po Stop, zamknięciu okna, a nawet po awarii programu przywraca poprzednie urządzenia, wyciszenie i głośność programu.
 - Pamięta wybrane urządzenia w pliku `ustawienia.txt` obok programu.
+- Pomaga przy instalacji VB-CABLE: zapamiętuje Twoje głośniki i mikrofon przed instalacją, a po niej przywraca je jednym kliknięciem (punkt 4).
 - Jeden plik EXE: nic nie instaluje i nie zmienia rejestru.
 
 ## 3. Wymagania
@@ -41,12 +42,16 @@ VB-CABLE to wirtualny kabel: to, co mikser wyśle na **CABLE Input**, wychodzi z
 
 ## 4. Instalacja
 
-1. Zainstaluj sterownik VB-CABLE ze strony producenta: https://vb-audio.com/Cable/. Rozpakuj ZIP, uruchom `VBCABLE_Setup_x64.exe` jako administrator, kliknij **Install Driver** i uruchom komputer ponownie.
+**Najpierw mikser, potem VB-CABLE.** Instalacja VB-CABLE zwykle przestawia w Windows domyślne wyjście dźwięku na **CABLE Input**, a domyślny mikrofon na **CABLE Output**. Słychać wtedy ciszę w głośnikach i słuchawkach, a rozmówcy nie słyszą Twojego głosu. Mikser otwarty przed instalacją zapamiętuje Twoje urządzenia i po instalacji je przywraca.
 
-   **Uwaga:** po instalacji Windows często ustawia **CABLE Input** jako domyślne wyjście dźwięku, a **CABLE Output** jako domyślny mikrofon. Słychać wtedy ciszę w głośnikach i słuchawkach, a rozmówcy nie słyszą Twojego głosu. Przed pierwszym uruchomieniem miksera otwórz **Ustawienia > System > Dźwięk** i wybierz z powrotem swoje głośniki lub słuchawki oraz fizyczny mikrofon. Mikser po **Stop** przywraca urządzenia sprzed **Start**. Od wersji 4.7.1 ostrzega, gdy domyślnym wyjściem jest VB-CABLE, a przy **Start** pyta, czy po **Stop** zostawić dźwięk na słuchawkach zamiast wracać na kabel.
-2. Pobierz `MikserLatwy46.exe` ze strony [Releases](../../releases).
-3. Zapisz EXE w osobnym folderze, w którym możesz zapisywać pliki, np. `Dokumenty\Mikser`.
-4. Uruchom program. Plik nie ma podpisu cyfrowego, więc Windows SmartScreen może pokazać ostrzeżenie „System Windows ochronił Twój komputer”. Kliknij wtedy **Więcej informacji**, a potem **Uruchom mimo to**. Pobieraj program tylko z tej strony.
+1. Pobierz `MikserLatwy46.exe` ze strony [Releases](../../releases) i zapisz go w osobnym folderze, w którym możesz zapisywać pliki, np. `Dokumenty\Mikser`.
+2. Uruchom program. Plik nie ma podpisu cyfrowego, więc Windows SmartScreen może pokazać ostrzeżenie „System Windows ochronił Twój komputer”. Kliknij wtedy **Więcej informacji**, a potem **Uruchom mimo to**. Pobieraj program tylko z tej strony.
+
+   Bez VB-CABLE mikser pokaże „Brak VB-CABLE” i zapisze obecne domyślne wyjście i mikrofon Windows w pliku `przed-vbcable.txt` obok EXE. Zamknij go.
+3. Zainstaluj sterownik VB-CABLE ze strony producenta: https://vb-audio.com/Cable/. Rozpakuj ZIP, uruchom `VBCABLE_Setup_x64.exe` jako administrator, kliknij **Install Driver** i uruchom komputer ponownie.
+4. Otwórz mikser z tego samego folderu. Jeśli instalacja przestawiła urządzenia, mikser zapyta, czy przywrócić te sprzed instalacji, i pokaże ich nazwy. Sprawdź nazwy i kliknij **Tak**. Mikser zmienia tylko te ustawienia, które przejął VB-CABLE, i pyta tylko raz. Jeśli pytania nie ma, urządzenia zostały bez zmian i możesz przejść do punktu 5. Gdy mimo to widzisz ostrzeżenie o VB-CABLE (np. zapisanego urządzenia już nie ma), użyj przycisku **Napraw** albo wybierz urządzenia ręcznie.
+
+**Masz już VB-CABLE?** Pomiń kroki 3 i 4. Jeśli VB-CABLE jest domyślnym wyjściem lub mikrofonem Windows, mikser ostrzega o tym w oknie i pokazuje przycisk **Napraw**. Przycisk ustawia jako wyjście głośniki z pola „Wycisz przy Start” (a gdy tam nic nie wybrano, słuchawki), a jako mikrofon urządzenie z pola „Mikrofon”. Przed zmianą pokazuje nazwy urządzeń i pyta o zgodę. Możesz też zmienić urządzenia ręcznie: **Ustawienia > System > Dźwięk**. Zrób to przed pierwszym **Start**, bo mikser po **Stop** przywraca urządzenia sprzed **Start**.
 
 Szczegółowa instrukcja krok po kroku, z rozwiązywaniem problemów, jest w pliku [`App/README.txt`](App/README.txt).
 
@@ -65,6 +70,8 @@ Szczegółowa instrukcja krok po kroku, z rozwiązywaniem problemów, jest w pli
 ## 6. Bezpieczeństwo ustawień
 
 Na czas pracy mikser zmienia domyślne urządzenia dźwięku i głośność wybranego programu. Stan sprzed zmian zapisuje w plikach obok EXE. Jeśli program zostanie przerwany (awaria, wyłączenie komputera), przy następnym uruchomieniu sam przywróci ustawienia. Gdy poprzedniego urządzenia już nie ma, przywraca resztę i informuje, co trzeba wybrać ręcznie. Jeśli przed Start domyślnym wyjściem był VB-CABLE i zgodzisz się na to w oknie pytania, po Stop zostaną słuchawki.
+
+Poza pracą mikser zmienia domyślne urządzenia tylko po Twoim potwierdzeniu: przy przywracaniu urządzeń sprzed instalacji VB-CABLE i po kliknięciu **Napraw**. Zmienia wtedy wyłącznie te ustawienia, w których jest VB-CABLE, a Stop tej zmiany nie cofa.
 
 ## 7. Ograniczenia
 

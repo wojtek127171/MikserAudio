@@ -60,6 +60,18 @@ partial class Easy{
   if(conComm.Contains("nie słychać")||!conComm.Contains("konsoli")||!conComm.Contains("do rozmów")||!conComm.Contains("Pozostałe role"))throw new Exception("Cable question (console+comm): "+conComm);
   // Komunikat po Stop: role ze słuchawkami w wierszach 1-3.
   if(KeptRoles(new[]{"H","S","S","","0","H","M","M","M",""})!=1||KeptRoles(new[]{"S","S","S","","0","H","M","M","M",""})!=0||KeptRoles(new[]{"H","H","H","","0","H","M","M","M",""})!=7)throw new Exception("KeptRoles failed");
+  // 4.8: role do przywrócenia z przed-vbcable.txt - tylko role z kablem i tylko na urządzenie
+  // przyjęte przez usable (bity 0-2 wyjście, 3-5 mikrofon); nazwy ról mikrofonu.
+  Func<string,bool> usable=id=>id!=""&&id!="X";
+  var snap=new[]{"A","X","C","M","N",""};
+  if(RestorableRoles(snap,7,7,usable,usable)!=(1|4|8|16)||RestorableRoles(snap,0,0,usable,usable)!=0||RestorableRoles(snap,2,4,usable,usable)!=0||RestorableRoles(snap,4,1,usable,usable)!=(4|8))throw new Exception("RestorableRoles failed");
+  // Kierunek: ID mikrofonu w wierszu wyjścia (i odwrotnie) odrzucane osobnym filtrem.
+  Func<string,bool> isOut=id=>id.StartsWith("O"),isMic=id=>id.StartsWith("M");
+  if(RestorableRoles(new[]{"M1","O2","O3","O1","M2","M3"},7,7,isOut,isMic)!=(2|4|16|32)||RestorableRoles(new[]{"M1","M2","M3","O1","O2","O3"},7,7,isOut,isMic)!=0)throw new Exception("RestorableRoles direction failed");
+  // Komunikat bez kabla: wyłączony (cały albo jedna strona), zapisane urządzenia, restart.
+  if(!NoCableText(true,false,true).StartsWith("VB-CABLE jest wyłączony")||!NoCableText(true,true,false).StartsWith("Część VB-CABLE")||!NoCableText(false,false,true).Contains("Zapisano")||!NoCableText(false,false,false).Contains("Uruchom ponownie")||!NoCableText(false,true,true).Contains("Uruchom ponownie"))throw new Exception("NoCableText failed");
+  if(MicWhat(3)!="mikrofon"||MicWhat(1)!="mikrofon"||MicWhat(4)!="mikrofon do rozmów")throw new Exception("MicWhat failed");
+  if(CableNames(3,0)!="domyślne wyjście"||CableNames(0,4)!="mikrofon do rozmów"||CableNames(7,3)!="domyślne wyjście i wyjście do rozmów oraz mikrofon")throw new Exception("CableNames failed");
   Console.WriteLine("Cable default OK");
  }
  // Pliki stanu i ustawień. Nie zmienia ustawień Windows: nieistniejące ID jest pomijane,
@@ -69,6 +81,9 @@ partial class Easy{
   string devices=Path.Combine(dir,"urzadzenia42.txt"),music=Path.Combine(dir,"muzyka42.txt"),settings=Path.Combine(dir,"ustawienia.txt");
   if(File.Exists(devices)||File.Exists(music))throw new Exception("Pliki stanu istnieją. Najpierw otwórz mikser, aby przywrócił ustawienia.");
   string[] backup=File.Exists(settings)?File.ReadAllLines(settings):null;
+  string snapFile=Path.Combine(dir,"przed-vbcable.txt");
+  // Prawdziwy zapis sprzed instalacji VB-CABLE nie może zniknąć: test przerywa pracę przed zmianami.
+  if(File.Exists(snapFile))throw new Exception("przed-vbcable.txt istnieje. Otwórz mikser (zaproponuje przywrócenie) albo przenieś plik i uruchom test ponownie.");
   string[] outs=new string[3],mics=new string[3];bool outMuted;string plainOut=null;
   using(var en=new MMDeviceEnumerator()){
    for(int i=0;i<3;i++){
@@ -141,9 +156,29 @@ partial class Easy{
     Console.WriteLine("Mute/ears conflict OK: "+e.muteList.Text);
     e.Close();
    }
+   // 5. przed-vbcable.txt: z aktywnym VB-CABLE mikser go nie tworzy; SaveSnapshot zapisuje
+   //    bieżące urządzenia; bez kabla w rolach zapis znika przy otwarciu bez pytania.
+   using(var e=new Easy()){
+    if(!e.activeCable)throw new Exception("Test wymaga aktywnego VB-CABLE.");
+    if(File.Exists(snapFile)||e.snapshotSaved)throw new Exception("Snapshot saved with active cable");
+    if(!e.SaveSnapshot())throw new Exception("SaveSnapshot failed");
+    var lines=File.ReadAllLines(snapFile);
+    if(!lines.SequenceEqual(outs.Concat(mics)))throw new Exception("Snapshot content: "+string.Join(",",lines));
+    e.Close();
+   }
+   using(var e=new Easy()){
+    bool asked=false;e.ask=t=>{asked=true;return false;};
+    bool cableNow=e.CableRoles()!=0||e.CableMicRoles()!=0;
+    e.Show();for(int i=0;i<5;i++)Application.DoEvents();
+    if(File.Exists(snapFile))throw new Exception("Snapshot not deleted");
+    if(!cableNow&&(asked||e.hint.Text.Contains("sprzed instalacji")))throw new Exception("Snapshot offer without cable roles: "+e.hint.Text);
+    Console.WriteLine("Snapshot file OK"+(cableNow?" (kabel w rolach - bez sprawdzenia pytania)":""));
+    e.Close();
+   }
   }finally{
    if(File.Exists(devices))File.Delete(devices);
    if(File.Exists(music))File.Delete(music);
+   if(File.Exists(snapFile))File.Delete(snapFile);
    if(backup!=null)File.WriteAllLines(settings,backup);else if(File.Exists(settings))File.Delete(settings);
   }
  }
@@ -191,5 +226,68 @@ partial class Easy{
  Console.WriteLine((k==0?"Stop ":"Close ")+defAfter+" mute="+muteAfter+" vol="+volAfter);
  if(defAfter!=defBefore||muteAfter!=muteBefore||Math.Abs(volAfter-volBefore)>0.001||(sp!=null&&sp.AudioEndpointVolume.Mute!=spBefore))throw new Exception("Restore failed");
  }finally{if(!e.IsDisposed)e.Close();}
- }} }}
+ }}
+ CheckCableFix();
+ }
+ // 4.8 na sprzęcie: VB-CABLE wstawiany tylko w rolę komunikacyjną wyjścia (rola 2), potem
+ // (a) propozycja z przed-vbcable.txt, (b) Napraw z odmową, (c) Napraw ze zgodą.
+ // Role 0-1 nie mogą się zmienić; finally przywraca wszystkie role wyjścia i mikrofonu.
+ static void CheckCableFix(){
+  string dir=AppDomain.CurrentDomain.BaseDirectory,snapFile=Path.Combine(dir,"przed-vbcable.txt");
+  string[] outs=new string[3],mics=new string[3];string cableId=null;
+  Func<int,string> now=i=>{using(var en=new MMDeviceEnumerator())using(var d=en.GetDefaultAudioEndpoint(DataFlow.Render,(Role)i))return d.ID;};
+  using(var en=new MMDeviceEnumerator()){
+   for(int i=0;i<3;i++){
+    using(var d=en.GetDefaultAudioEndpoint(DataFlow.Render,(Role)i))outs[i]=d.ID;
+    using(var d=en.GetDefaultAudioEndpoint(DataFlow.Capture,(Role)i))mics[i]=d.ID;
+   }
+   foreach(var d in en.EnumerateAudioEndPoints(DataFlow.Render,DeviceState.Active))
+    if(cableId==null&&IsCable(d)&&!d.FriendlyName.Contains("16"))cableId=d.ID;
+  }
+  if(cableId==null)throw new Exception("Brak aktywnego CABLE Input.");
+  if(File.Exists(snapFile))throw new Exception("przed-vbcable.txt istnieje przed testem.");
+  try{
+   // (a) Zapis sprzed instalacji = bieżące urządzenia; kabel w roli 2.
+   File.WriteAllLines(snapFile,outs.Concat(mics).ToArray());
+   Route.Set(cableId,2);
+   string question=null;
+   using(var e=new Easy()){
+    e.ask=t=>{question=t;return true;};
+    e.Show();for(int i=0;i<5;i++)Application.DoEvents();
+    if(question==null||!question.Contains("wyjście do rozmów")||question.Contains("mikrofon:"))throw new Exception("Snapshot question: "+question);
+    if(now(2)!=outs[2]||now(0)!=outs[0]||now(1)!=outs[1]||File.Exists(snapFile)||!e.hint.Text.StartsWith("Przywrócono urządzenia sprzed instalacji"))throw new Exception("Snapshot restore failed: "+e.hint.Text);
+    Console.WriteLine("Snapshot restore OK: "+e.hint.Text);
+    e.Close();
+   }
+   // (b) i (c) Napraw bez zapisu.
+   Route.Set(cableId,2);
+   using(var e=new Easy()){
+    e.Show();for(int i=0;i<5;i++)Application.DoEvents();
+    if(!e.fixable||!e.hint.Text.Contains("Kliknij Napraw"))throw new Exception("Fix not offered: "+e.hint.Text);
+    string text=null;e.ask=t=>{text=t;return false;};
+    e.FixCable();
+    if(text==null||now(2)!=cableId)throw new Exception("Fix refused but changed");
+    string target=e.FixOutput().ID;
+    // Użytkownik zmienia rolę 2 w Windows, gdy pytanie jest otwarte: po „Tak” rola zostaje nietknięta.
+    if(target!=outs[2]){
+     e.ask=t=>{Route.Set(outs[2],2);return true;};
+     e.FixCable();
+     if(now(2)!=outs[2])throw new Exception("Fix overwrote role changed during question");
+     Console.WriteLine("Fix re-check OK");
+     Route.Set(cableId,2);
+    }else Console.WriteLine("SKIP Fix re-check: cel Napraw to bieżące wyjście do rozmów.");
+    e.ask=t=>true;
+    e.FixCable();
+    if(now(2)!=target||now(0)!=outs[0]||now(1)!=outs[1]||!e.hint.Text.StartsWith("Ustawiono urządzenia Windows.")||e.CableRoles()!=0)throw new Exception("Fix failed: "+e.hint.Text);
+    Console.WriteLine("Fix OK: "+e.hint.Text);
+    e.Close();
+   }
+  }finally{
+   if(File.Exists(snapFile))File.Delete(snapFile);
+   using(var en=new MMDeviceEnumerator())for(int i=0;i<3;i++){
+    using(var d=en.GetDefaultAudioEndpoint(DataFlow.Render,(Role)i))if(d.ID!=outs[i])Route.Set(outs[i],i);
+    using(var d=en.GetDefaultAudioEndpoint(DataFlow.Capture,(Role)i))if(d.ID!=mics[i])Route.Set(mics[i],i);
+   }
+  }
+ }}
 class Verify{[STAThread]static void Main(){Easy.Check();}}

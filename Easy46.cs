@@ -62,10 +62,10 @@ partial class Easy:Form {
   s.ValueChanged+=delegate{num.Text=s.Value+"%";Gains();};
  }
  public Easy(){
-  Text="Mikser stereo  •  4.7.1  •  VB-CABLE";BackColor=ink;Font=new Font("Segoe UI",10);
+  Text="Mikser stereo  •  4.8  •  VB-CABLE";BackColor=ink;Font=new Font("Segoe UI",10);
   ClientSize=new Size(636,796);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   TextAt("Mikser stereo",23,10,250,52,21,Color.White);
-  TextAt("WERSJA 4.7.1",250,20,130,35,10,mint);
+  TextAt("WERSJA 4.8",250,20,130,35,10,mint);
   status=TextAt("Zatrzymany",430,15,186,46,11,soft);
   mic=ListAt("Mikrofon",79,438);
   ears=ListAt("Słuchawki",122,438);
@@ -74,6 +74,8 @@ partial class Easy:Form {
   refresh=Btn("Odśwież",505,204,105,delegate{Programs();if(running)ChangeMusic();});
   TextAt("Przeglądarka udostępnia dźwięk wszystkich kart. Rozmowę prowadź w innej aplikacji.",26,250,584,46,10,soft);
   hint=TextAt("",26,293,582,64,10,Color.FromArgb(255,205,127));
+  // Widoczny tylko przy ostrzeżeniu o VB-CABLE i poza pracą miksera (Poll); podpowiedź się wtedy zwęża.
+  fix=Btn("Napraw",505,305,105,delegate{FixCable();});fix.Visible=false;
   section=TextAt("GŁOS DO ROZMOWY   /   MUZYKA W SŁUCHAWKACH I VM",26,356,550,33,10,mint);
   Slider(0,"Twój głos",30);Slider(1,"Muzyka",8);
   start=Btn("Start",26,497,142,delegate{if(checking||output!=null||routing)Stop();else BeginMix();});
@@ -92,11 +94,18 @@ partial class Easy:Form {
   // VB-CABLE rozpoznawany po nazwie sterownika (Windows jej nie tłumaczy); wariant 16-kanałowy pomijany.
   cable=outputs.FirstOrDefault(x=>x.FriendlyName.Contains("VB-Audio Virtual Cable")&&!x.FriendlyName.Contains("16"));
   receiver=inputs.FirstOrDefault(x=>x.FriendlyName.Contains("VB-Audio Virtual Cable"));
+  activeCable=outputs.Any(IsCable)||inputs.Any(IsCable);
+  // Któraś strona kabla zainstalowana, ale wyłączona (lub odłączona) w Windows, także gdy druga
+  // jest aktywna. Urządzenia „NotPresent” po odinstalowaniu sterownika się nie liczą.
+  try{cableOff=dev.EnumerateAudioEndPoints(DataFlow.All,DeviceState.Disabled|DeviceState.Unplugged).Any(IsCable);}catch{}
   // Z list wypada tylko VB-CABLE; inne urządzenia VB-Audio (np. VoiceMeeter) zostają.
   foreach(var x in inputs.Where(d=>!IsCable(d)))mic.Items.Add(x);
   outputChoices=outputs.Where(d=>!IsCable(d)).ToArray();
   foreach(var x in outputChoices)ears.Items.Add(x);
   LoadSettings();
+  // Bez VB-CABLE: zapis domyślnych urządzeń, żeby po instalacji sterownika (który zwykle
+  // przejmuje wyjście i mikrofon) można je było przywrócić (OfferSnapshot).
+  if(!activeCable&&!File.Exists(state))snapshotSaved=SaveSnapshot();
   // Najpierw przebudowa listy wyciszania (bez wybranych słuchawek), potem zapis ustawień.
   ears.SelectionChangeCommitted+=delegate{var sp=Speakers();RebuildMuteList(sp==null?null:sp.ID);};
   Programs();Ready();
@@ -113,10 +122,13 @@ partial class Easy:Form {
   Shown+=delegate{
    if(System.IO.File.Exists(state))RestoreOutputs();
    try{RestorePending();}catch{}
+   // Pierwsze otwarcie po instalacji VB-CABLE: propozycja powrotu do zapisanych urządzeń.
+   string snap=routing?null:OfferSnapshot();
    // Komunikat o głośności dopisywany do informacji o pominiętych urządzeniach, nie zamiast niej.
    string music=!musicLoaded?"Nie udało się odczytać zapisu głośności programu. Mikser ponowi próbę.":saved.Count>0?"Głośność programu sprzed awarii wróci, gdy program zagra przy otwartym mikserze.":null;
-   // Ostrzeżenie o VB-CABLE dopisywane na końcu, żeby komunikat o muzyce go nie usunął.
-   if(!routing&&music!=null)hint.Text=WithCable((skippedNote!=null?skippedNote+" ":"")+music);
+   // Ostrzeżenie o VB-CABLE dopisywane na końcu (po zmianie urządzeń liczone od nowa),
+   // żeby komunikat o muzyce go nie usunął.
+   if(!routing&&(music!=null||snap!=null))hint.Text=WithCable(string.Join(" ",new[]{skippedNote,snap,music}.Where(x=>x!=null)));
   };
  }
  void Programs(){
@@ -217,17 +229,121 @@ partial class Easy:Form {
   return "W Windows "+CableWhat(mask)+" to VB-CABLE (zwykle zostaje tak po instalacji sterownika)."+(effect==""?"":" "+effect)
    +"\n\nPo Stop "+CableWhat(mask)+" zostanie na wybranych słuchawkach, a nie wróci na VB-CABLE."+(mask==7?"":" Pozostałe role wrócą na poprzednie urządzenia.")+" Kontynuować?";
  }
- // Role, w których bieżące domyślne wyjście Windows to VB-CABLE (maska jak w ReplaceCable).
- int CableRoles(){
+ // Role, w których bieżące domyślne urządzenie Windows to VB-CABLE (maska jak w ReplaceCable).
+ int CableMask(DataFlow flow){
   int mask=0;
-  for(int i=0;i<3;i++){string id;try{id=DefaultOr(DataFlow.Render,i);}catch{id=null;}if(CableId(id))mask|=1<<i;}
+  for(int i=0;i<3;i++){string id;try{id=DefaultOr(flow,i);}catch{id=null;}if(CableId(id))mask|=1<<i;}
   return mask;
  }
+ int CableRoles(){return CableMask(DataFlow.Render);}
+ int CableMicRoles(){return CableMask(DataFlow.Capture);}
+ // Mikrofon: role 0-1 to „domyślne urządzenie”, rola 2 - „urządzenie komunikacyjne”.
+ static string MicWhat(int mask){return (mask&3)!=0?"mikrofon":"mikrofon do rozmów";}
+ // Nazwa ról z kablem w wyjściu (maska r) i mikrofonie (maska m); co najmniej jedna niezerowa.
+ static string CableNames(int r,int m){return r!=0&&m!=0?CableWhat(r)+" oraz "+MicWhat(m):r!=0?CableWhat(r):MicWhat(m);}
  // Ostrzeżenie dopisywane do podpowiedzi; null, gdy żadna rola nie wskazuje VB-CABLE.
+ // Ustawia fixable: przycisk Napraw ma czym zastąpić kabel (FixOutput, pole Mikrofon).
+ bool fixable;
  string CableWarning(){
-  int m=CableRoles();
-  string effect=CableEffect(m);
-  return m==0?null:"Uwaga: "+CableWhat(m)+" Windows to VB-CABLE."+(effect==""?"":" "+effect)+" Zmień to: Win+R, mmsys.cpl.";
+  int r=CableRoles(),m=CableMicRoles();
+  fixable=r!=0&&FixOutput()!=null||m!=0&&mic.SelectedItem!=null;
+  if(r==0&&m==0)return null;
+  string effect=CableEffect(r);
+  return "Uwaga: "+CableNames(r,m)+" Windows to VB-CABLE."+(effect==""?"":" "+effect)+(fixable?" Kliknij Napraw.":" Zmień to: Win+R, mmsys.cpl.");
+ }
+ // Wyjście, na które Napraw przełącza role z kablem: głośniki z „Wycisz przy Start”
+ // (zwykłe wyjście użytkownika), a gdy tam nic - wybrane słuchawki.
+ MMDevice FixOutput(){return Speakers()??ears.SelectedItem as MMDevice;}
+ Button fix;
+ // Okno Tak/Nie; testy podstawiają ask, żeby nie czekać na kliknięcie.
+ Func<string,bool> ask=null;
+ bool Ask(string text,string title){return ask!=null?ask(text):MessageBox.Show(this,text,title,MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes;}
+ string DeviceName(string id){try{using(var d=dev.GetDevice(id))return d.FriendlyName;}catch{return id;}}
+ // Ustawia urządzenie w jednej roli i sprawdza, czy Windows je przyjął. Rolę sprawdza ponownie
+ // tuż przed zmianą: gdy przy otwartym pytaniu użytkownik sam zmienił urządzenie w Windows
+ // (rola nie wskazuje już kabla), zostawia ją bez zmian.
+ void SetRole(DataFlow flow,int role,string id){
+  if(!CableId(DefaultOr(flow,role)))return;
+  Route.Set(id,role);
+  if(DefaultOr(flow,role)!=id)throw new Exception("Windows nie zmienił urządzenia: "+DeviceName(id)+".");
+ }
+ // Urządzenie, które można wpisać w rolę danego kierunku: obecne, aktywne, zgodne kierunkiem
+ // (ID mikrofonu nie trafi do roli wyjścia) i nie VB-CABLE.
+ bool Usable(string id,DataFlow flow){
+  if(string.IsNullOrEmpty(id))return false;
+  try{using(var d=dev.GetDevice(id))return d.State==DeviceState.Active&&d.DataFlow==flow&&!IsCable(d);}catch{return false;}
+ }
+ // Przycisk Napraw: role, w których jest teraz VB-CABLE, dostają FixOutput i wybrany mikrofon.
+ // Pozostałe role bez zmian. Przed zmianą okno Tak/Nie z nazwami urządzeń.
+ void FixCable(){
+  try{
+   int r=CableRoles(),m=CableMicRoles();
+   var o=r!=0?FixOutput():null;var mi=m!=0?mic.SelectedItem as MMDevice:null;
+   if(o==null)r=0;if(mi==null)m=0;
+   if(r==0&&m==0){Ready();return;}
+   string text="Ustawić w Windows:"+(r!=0?"\n• "+CableWhat(r)+": "+o.FriendlyName:"")+(m!=0?"\n• "+MicWhat(m)+": "+mi.FriendlyName:"")
+    +"\n\nZmienione zostaną tylko role, w których jest teraz VB-CABLE. Inne wyjście wybierz w polu „Wycisz przy Start”, inny mikrofon w polu „Mikrofon”.";
+   if(!Ask(text,"Napraw urządzenia Windows"))return;
+   for(int i=0;i<3;i++){
+    if((r&1<<i)!=0)SetRole(DataFlow.Render,i,o.ID);
+    if((m&1<<i)!=0)SetRole(DataFlow.Capture,i,mi.ID);
+   }
+   Ready();hint.Text="Ustawiono urządzenia Windows. "+hint.Text;
+  }catch(Exception e){Ready();MessageBox.Show(this,"Nie udało się zmienić urządzeń. "+e.Message,"Mikser stereo");}
+ }
+ // przed-vbcable.txt: domyślne wyjście (wiersze 1-3, role 0-2) i mikrofon (wiersze 4-6)
+ // zapisane, gdy VB-CABLE nie był aktywny. Pusty wiersz: rola bez urządzenia.
+ readonly string snapshotFile=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"przed-vbcable.txt");
+ bool activeCable,cableOff,snapshotSaved;
+ bool SaveSnapshot(){
+  try{
+   var lines=new string[6];
+   for(int i=0;i<3;i++){lines[i]=DefaultOr(DataFlow.Render,i)??"";lines[3+i]=DefaultOr(DataFlow.Capture,i)??"";}
+   if(lines.All(x=>x==""))return false;
+   File.WriteAllLines(snapshotFile,lines);return true;
+  }catch{return false;}
+ }
+ // Role do przywrócenia z zapisu: tylko te, w których jest teraz kabel (outMask, micMask),
+ // i tylko na urządzenie przyjęte przez outOk (wiersze 1-3) albo micOk (wiersze 4-6).
+ // Bity 0-2 wyjście, 3-5 mikrofon.
+ static int RestorableRoles(string[] snap,int outMask,int micMask,Func<string,bool> outOk,Func<string,bool> micOk){
+  int mask=0;
+  for(int i=0;i<3;i++){
+   if((outMask&1<<i)!=0&&outOk(snap[i]))mask|=1<<i;
+   if((micMask&1<<i)!=0&&micOk(snap[3+i]))mask|=8<<i;
+  }
+  return mask;
+ }
+ // Pierwsze otwarcie z aktywnym VB-CABLE i zapisem: pytanie o powrót do zapisanych urządzeń.
+ // Zapis jest usuwany po pytaniu (Tak lub Nie) i bez pytania, gdy nie ma czego przywrócić.
+ // Zwraca komunikat do podpowiedzi albo null, gdy nie pytał.
+ string OfferSnapshot(){
+  if(!activeCable||!File.Exists(snapshotFile))return null;
+  try{
+   var snap=File.ReadAllLines(snapshotFile);
+   if(snap.Length!=6)return null;
+   int r=CableRoles(),m=CableMicRoles();
+   int plan=RestorableRoles(snap,r,m,id=>Usable(id,DataFlow.Render),id=>Usable(id,DataFlow.Capture));
+   if(plan==0)return null;
+   Func<int,string> names=k=>string.Join(", ",Enumerable.Range(k,3).Where(i=>(plan&1<<i)!=0).Select(i=>DeviceName(snap[i])).Distinct());
+   string text="Po instalacji VB-CABLE Windows ustawił kabel jako "+CableNames(r,m)+".\n\nPrzywrócić urządzenia sprzed instalacji?"
+    +((plan&7)!=0?"\n• wyjście: "+names(0):"")+((plan&56)!=0?"\n• mikrofon: "+names(3):"")
+    +"\n\nZmienione zostaną tylko role, w których jest teraz VB-CABLE.";
+   if(!Ask(text,"Urządzenia sprzed instalacji VB-CABLE"))return "Urządzeń sprzed instalacji VB-CABLE nie przywrócono.";
+   for(int i=0;i<3;i++){
+    if((plan&1<<i)!=0)SetRole(DataFlow.Render,i,snap[i]);
+    if((plan&8<<i)!=0)SetRole(DataFlow.Capture,i,snap[3+i]);
+   }
+   return "Przywrócono urządzenia sprzed instalacji VB-CABLE.";
+  }catch(Exception e){return "Nie udało się przywrócić urządzeń sprzed instalacji VB-CABLE. "+e.Message;}
+  finally{try{File.Delete(snapshotFile);}catch{}}
+ }
+ // Komunikat, gdy brakuje VB-CABLE albo jednej z jego stron (Ready).
+ string NoCableText(){return NoCableText(cableOff,activeCable,snapshotSaved);}
+ static string NoCableText(bool cableOff,bool activeCable,bool snapshotSaved){
+  if(cableOff)return (activeCable?"Część VB-CABLE jest wyłączona w Windows.":"VB-CABLE jest wyłączony w Windows.")+" Włącz CABLE Input i CABLE Output (Win+R, mmsys.cpl) i otwórz mikser ponownie.";
+  if(!activeCable&&snapshotSaved)return "Brak VB-CABLE. Zapisano obecne wyjście i mikrofon Windows. Zainstaluj VB-CABLE (README.txt, punkt 3), uruchom ponownie Windows i otwórz mikser: zaproponuje ich przywrócenie.";
+  return "Brak VB-CABLE. Uruchom ponownie Windows i otwórz mikser.";
  }
  // Maska ról, w których zapis stanu (wiersze 1-3) wskazuje wybrane słuchawki (wiersz 6).
  static int KeptRoles(string[] old){
@@ -375,7 +491,7 @@ partial class Easy:Form {
   // (np. aktywny tylko wariant 16-kanałowy jako domyślne wyjście).
   string w=CableWarning();
   if(w!=null)hint.Text=w;
-  if(cable==null||receiver==null)hint.Text=WithCable("Brak VB-CABLE. Uruchom ponownie Windows i otwórz mikser.");
+  if(cable==null||receiver==null)hint.Text=WithCable(NoCableText());
  }
  int MusicPid(int pid){
   if(pid==0)return 0;
@@ -681,6 +797,8 @@ partial class Easy:Form {
   vmState.Text="Transmisja wstrzymana. Po usunięciu problemu kliknij Stop i Start.";
  }
  void Poll(){
+  bool show=fixable&&!running&&!checking&&!routing;
+  if(fix.Visible!=show){fix.Visible=show;hint.Width=show?470:582;}
   if(++pendingTicks%5==0){
    if(!musicLoaded)TryLoadMusic();
    if(musicDirty)WriteMusic();
